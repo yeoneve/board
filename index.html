@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>인솔보드 v41</title>
+<title>인솔보드 v43</title>
 <style>
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -2384,7 +2384,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 /* v17: 빠른 이동용 2단 탭 */
 #mainNav.quick-nav{display:block !important;margin:0 0 10px !important;overflow:visible !important;position:relative;z-index:10}
 #mainNav .mode-tabs{display:grid;grid-template-columns:1fr 1fr 54px;gap:6px;margin-bottom:6px}
-#mainNav .shift-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#mainNav .shift-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #mainNav .mode-btn,#mainNav .shift-btn{height:38px;border:1px solid #E3E3E6;border-radius:10px;background:#fff;color:#555;font-size:13px;font-weight:800;padding:0;cursor:pointer}
 #mainNav .mode-btn.active{background:#161616;color:#fff;border-color:#161616}
 #mainNav .shift-btn.active{background:#f0f0f2;color:#111;border-color:#bdbdc3;box-shadow:inset 0 0 0 1px #bdbdc3}
@@ -3397,13 +3397,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
   </div>
   <div class="shift-tabs" id="shiftTabs">
     <button type="button" class="shift-btn" data-shift="day">주간조</button>
+    <button type="button" class="shift-btn" data-shift="15">15시</button>
     <button type="button" class="shift-btn" data-shift="full">풀타임</button>
     <button type="button" class="shift-btn" data-shift="part">파트</button>
     <button type="button" class="shift-btn" data-shift="21">21시</button>
+    <button type="button" id="weekly-reset" aria-label="초기화" title="초기화"><span class="weekly-reset-icon">↻</span><span>초기화</span></button>
   </div>
 </div>
 <div id="weeklyBoard" class="board-page active">
-<div class="weekly-reset-wrap"><button type="button" id="weekly-reset" aria-label="초기화" title="초기화"><span class="weekly-reset-icon">↻</span><span>초기화</span></button></div>
 <div class="summary">
 <div class="summary-col summary-ob"><div class="summary-head">상온 OB</div><div class="summary-body" id="sum-ob"></div><div class="summary-bottom"><div class="summary-extra summary-guide" id="sum-guide">인솔 : 0</div><div class="summary-extra summary-line" id="sum-line">줄 : 0</div></div></div>
 <div class="summary-col summary-ib"><div class="summary-head">상온 IB</div><div class="summary-body" id="sum-ib"></div><div class="summary-bottom"><div class="summary-extra summary-edu" id="sum-edu">교육장 : 0</div><div class="summary-extra summary-empty"></div></div></div>
@@ -3419,8 +3420,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="report-item"><div class="report-text" data-kind="in"></div><button class="report-copy" data-copy-kind="in">복사</button></div>
       <div class="report-options">
         <label><input type="checkbox" id="opt-in-ob-exclude"> 상온OB 제외</label>
-        <label><input type="checkbox" id="opt-in-ib-exclude"> 상온IB 제외</label>
-        <label><input type="checkbox" id="opt-in-cold-exclude"> 냉장IB 제외</label>
+        <label id="in-ib-add-option"><input type="checkbox" id="opt-in-ib-add"> 상온IB 추가</label>
       </div>
     </section>
     <section class="report-section out">
@@ -3428,8 +3428,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
       <div class="report-item"><div class="report-text" data-kind="out"></div><button class="report-copy" data-copy-kind="out">복사</button></div>
       <div class="report-options">
         <label><input type="checkbox" id="opt-ob-extension"> 상온OB 제외</label>
-        <label><input type="checkbox" id="opt-ib-extension"> 상온IB 제외</label>
-        <label><input type="checkbox" id="opt-cold-extension"> 냉장IB 제외</label>
+        <label id="out-ib-add-option"><input type="checkbox" id="opt-out-ib-add"> 상온IB 추가</label>
         <span class="report-option-break"></span>
         <label><input type="checkbox" id="opt-overtime"> 연장</label>
         <label><input type="checkbox" id="opt-early"> 조퇴</label>
@@ -3565,19 +3564,19 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 </div></div>
 </div>
 <script>
-const DAY_NAMES=["심대원","김담희","유희연"];
+const DAY_NAMES=["심대원","유희연"];
 const OTHER_NAMES=["김승혜","위다희","이재관"];
 const FULL_NAMES=["김승혜","위다희","이재관"];
 const names=[...DAY_NAMES,...OTHER_NAMES];
-function namesForShift(){return activeShift==="day"?DAY_NAMES:activeShift==="full"?FULL_NAMES:OTHER_NAMES;}
+function namesForShift(){return (activeShift==="day"||activeShift==="15")?DAY_NAMES:activeShift==="full"?FULL_NAMES:OTHER_NAMES;}
 const data=[
 {key:"ob",title:"상온 OB",target:0,planned:0,existing:0,newcomer:0,training:0,extension:0,manual:0,selected:[]},
 {key:"ib",title:"상온 IB",target:0,planned:0,existing:0,newcomer:0,training:0,extension:0,manual:0,selected:[]},
 {key:"cold",title:"냉장 IB",target:0,planned:0,existing:0,newcomer:0,training:0,extension:0,manual:0,selected:[]}
 ];
-const SHIFT_LABELS={day:"주간조",full:"풀타임",part:"파트","21":"21시"};
-const SHIFT_TIMES={day:"13:30 ~ 22:30",full:"16:00 ~ 00:50",part:"19:30 ~ 00:50","21":"21:00 ~ 00:50"};
-const SHIFT_START_LABELS={day:"13시30분",full:"풀타임",part:"파트","21":"21시"};
+const SHIFT_LABELS={day:"주간조",full:"풀타임",part:"파트","15":"15시","21":"21시"};
+const SHIFT_TIMES={day:"13:30 ~ 22:30",full:"16:00 ~ 00:50",part:"19:30 ~ 00:50","15":"15:00 ~ 00:50","21":"21:00 ~ 00:50"};
+const SHIFT_START_LABELS={day:"13시30분",full:"풀타임",part:"파트","15":"15시","21":"21시"};
 const ACTIVE_SECTION_KEY="dayboard-v1-section";
 const ACTIVE_SHIFT_KEY="dayboard-v1-shared-shift";
 let activeSection="weeklyBoard";
@@ -3662,10 +3661,15 @@ document.querySelectorAll("[data-copy]").forEach(btn=>btn.addEventListener("clic
 // 보고용: 이미지 문구 + 선택한 특이사항만 퇴근 문구에 추가
 function openBoard(target,shift){
   document.querySelectorAll(".board-page").forEach(x=>x.classList.toggle("active",x.id===target));
+  // 상단 요약표의 냉장IB 칸은 모든 근무시간에서 표시
+  const coldSummary=document.querySelector("#weeklyBoard .summary-cold");
+  if(coldSummary) coldSummary.style.visibility="visible";
   document.querySelectorAll(".mode-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.mode===target || (target==="julBoard" && btn.id==="lineNav")));
   document.querySelectorAll(".shift-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.shift===activeShift));
   const shiftTabs=document.getElementById("shiftTabs");
   if(shiftTabs) shiftTabs.classList.toggle("hidden",target==="julBoard");
+  const weeklyReset=document.getElementById("weekly-reset");
+  if(weeklyReset) weeklyReset.classList.toggle("hidden",target!=="weeklyBoard");
 }
 openBoard(activeSection,activeShift);
 function syncWeeklyControls(){
@@ -3721,24 +3725,28 @@ function reportDate(){
 }
 function reportMessages(){
   const dateLine=`컬리K팀 ${reportDate()}`;
-  const coldExtension=document.getElementById("opt-cold-extension").checked;
   const obExtension=document.getElementById("opt-ob-extension").checked;
-  const ibExtension=document.getElementById("opt-ib-extension").checked;
   const shiftName=SHIFT_LABELS[activeShift]||"주간조";
   const shiftText=activeShift==="day"?"13시30분조":shiftName;
   const inObExclude=document.getElementById("opt-in-ob-exclude").checked;
-  const inIbExclude=document.getElementById("opt-in-ib-exclude").checked;
-  const inColdExclude=document.getElementById("opt-in-cold-exclude").checked;
+  const inIbAdd=document.getElementById("opt-in-ib-add").checked;
+  const outIbAdd=document.getElementById("opt-out-ib-add").checked;
   const inAreaList=[];
   if(!inObExclude) inAreaList.push("상온OB");
-  if(!inIbExclude) inAreaList.push(inObExclude ? "상온IB" : "IB");
-  if(!inColdExclude) inAreaList.push("냉장IB");
+  if(activeShift==="15"){
+    if(inIbAdd) inAreaList.push("상온IB");
+  }else{
+    inAreaList.push("IB","냉장IB");
+  }
   const inAreas=inAreaList.join(", ");
   const inHeader=`${dateLine}\n${inAreas}${inAreas ? " " : ""}${shiftText}`;
   const outAreaList=[];
   if(!obExtension) outAreaList.push("상온OB");
-  if(!ibExtension) outAreaList.push(obExtension ? "상온IB" : "IB");
-  if(!coldExtension) outAreaList.push("냉장IB");
+  if(activeShift==="15"){
+    if(outIbAdd) outAreaList.push("상온IB");
+  }else{
+    outAreaList.push("IB","냉장IB");
+  }
   const outAreas=outAreaList.join(", ");
   const outHeader=`${dateLine}\n${outAreas}${outAreas ? " " : ""}${shiftText}`;
   const extras=[];
@@ -3751,11 +3759,16 @@ function reportMessages(){
   };
 }
 function drawReport(){
+  const is15=activeShift==="15";
+  ["in-ib-add-option","out-ib-add-option"].forEach(id=>{
+    const option=document.getElementById(id);
+    if(option) option.style.display=is15?"":"none";
+  });
   const m=reportMessages();
   document.querySelector('[data-kind="in"]').textContent=m.in;
   document.querySelector('[data-kind="out"]').textContent=m.out;
 }
-["opt-in-ob-exclude","opt-in-ib-exclude","opt-in-cold-exclude","opt-cold-extension","opt-ob-extension","opt-ib-extension","opt-overtime","opt-early","opt-nosign","opt-wage"].forEach(id=>{
+["opt-in-ob-exclude","opt-in-ib-add","opt-out-ib-add","opt-ob-extension","opt-overtime","opt-early","opt-nosign","opt-wage"].forEach(id=>{
   document.getElementById(id).addEventListener("change",drawReport);
 });
 drawReport();
@@ -4515,5 +4528,26 @@ document.querySelectorAll("[data-copy-kind]").forEach(btn=>{
 }
 #julBoard .line-combined-panel .line-multi{
   background:transparent !important;
+}
+</style>
+
+<style id="v43-inline-reset">
+/* 근무시간 버튼과 초기화 버튼을 한 줄로 정렬 */
+#mainNav .shift-tabs{display:grid !important;grid-template-columns:repeat(6,minmax(0,1fr)) !important;gap:5px !important;align-items:stretch !important;}
+#mainNav .shift-tabs.hidden{display:none !important;}
+#mainNav #weekly-reset{min-width:0 !important;width:100% !important;height:38px !important;padding:0 2px !important;margin:0 !important;border:1px solid #F5C9B8 !important;border-radius:10px !important;background:#FFF0E8 !important;color:#E87545 !important;font-size:11px !important;font-weight:800 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;gap:2px !important;box-shadow:none !important;touch-action:manipulation;}
+#mainNav #weekly-reset .weekly-reset-icon{font-size:13px;line-height:1;}
+#mainNav #weekly-reset:active{background:#FFE3D6 !important;}
+#mainNav #weekly-reset.hidden{display:none !important;}
+@media(max-width:360px){#mainNav .shift-tabs{gap:3px !important;}#mainNav .shift-btn,#mainNav #weekly-reset{font-size:10px !important;}}
+</style>
+
+<style id="v48-shift-tab-blue">
+/* 선택된 근무시간은 선명한 파랑으로 표시하고 그림자 효과는 제거 */
+#mainNav .shift-btn.active{
+  background:#D7E8FF !important;
+  color:#174F9B !important;
+  border:1.5px solid #4F8FE8 !important;
+  box-shadow:none !important;
 }
 </style>
